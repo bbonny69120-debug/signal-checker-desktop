@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trading Rules Checklist</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: #0a0a0a;
+  color: #e8e8e8;
+  min-height: 100vh;
+  padding: 20px 16px 40px;
+}
+
+/* ── HEADER ── */
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #1a1a1a;
+}
+.logo {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #444;
+}
+.reset-all-btn {
+  font-size: 11px;
+  color: #444;
+  background: none;
+  border: 1px solid #222;
+  border-radius: 5px;
+  padding: 4px 10px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.reset-all-btn:hover { color: #777; border-color: #333; }
+.backup-btn {
+  font-size: 11px;
+  color: #34d470;
+  background: #0a1c10;
+  border: 1px solid #1a4a28;
+  border-radius: 5px;
+  padding: 4px 10px;
+  cursor: pointer;
+  transition: all 0.15s;
+  font-family: inherit;
+  font-weight: 500;
+}
+.backup-btn:hover { background: #0f2616; border-color: #247a3a; }
+.restore-btn {
+  font-size: 11px;
+  color: #c8a84b;
+  background: #1a1508;
+  border: 1px solid #4a3a10;
+  border-radius: 5px;
+  padding: 4px 10px;
+  cursor: pointer;
+  transition: all 0.15s;
+  font-family: inherit;
+  font-weight: 500;
+}
+.restore-btn:hover { background: #221c0a; border-color: #6a5518; }
+label.restore-btn { cursor: pointer; display: inline-flex; align-items: center; }
+#restoreFileInput {
+  position: absolute;
+  width: 1px; height: 1px;
+  opacity: 0;
+  pointer-events: none;
+  top: 0; left: 0;
+}
+
+/* ── 3-COLUMN GRID ── */
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 14px;
+  align-items: start;
+}
+
+/* ── COLUMN ── */
+.col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.col-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2px;
+}
+.col-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+.col-title.buy  { color: #34d470; }
+.col-title.mid  { color: #888; }
+.col-title.sell { color: #d43434; }
+
+.edit-btn {
+  font-size: 10px;
+  font-weight: 500;
+  color: #444;
+  background: none;
+  border: 1px solid #222;
+  border-radius: 4px;
+  padding: 3px 8px;
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+.edit-btn:hover { color: #777; border-color: #333; }
+
+/* ── SIGNAL BOX ── */
+.signal-box {
+  border-radius: 8px;
+  padding: 14px 10px;
+  text-align: center;
+  border: 1px solid #1e1e1e;
+  background: #111;
+  transition: all 0.3s;
+}
+.signal-box.signal-buy  { background: #0a1c10; border-color: #1a6632; }
+.signal-box.signal-sell { background: #1c0a0a; border-color: #661a1a; }
+.signal-box.signal-mid  { background: #131010; border-color: #3a3020; }
+
+.signal-label {
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #3a3a3a;
+  margin-bottom: 4px;
+}
+.signal-text {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #2a2a2a;
+  transition: color 0.3s;
+}
+.signal-box.signal-buy  .signal-text { color: #34d470; }
+.signal-box.signal-sell .signal-text { color: #d43434; }
+.signal-box.signal-mid  .signal-text { color: #c8a84b; }
+
+/* ── PROGRESS ── */
+.progress-wrap { padding: 0 2px; }
+.progress-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: #333;
+  margin-bottom: 5px;
+}
+.progress-bar {
+  height: 2px;
+  background: #1a1a1a;
+  border-radius: 99px;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  border-radius: 99px;
+  width: 0%;
+  transition: width 0.25s, background 0.25s;
+  background: #333;
+}
+.progress-fill.buy  { background: #34d470; }
+.progress-fill.sell { background: #d43434; }
+.progress-fill.mid  { background: #c8a84b; }
+
+/* ── EDIT PANEL ── */
+.edit-panel {
+  display: none;
+  background: #111;
+  border: 1px solid #222;
+  border-radius: 8px;
+  padding: 12px;
+}
+.edit-panel.open { display: block; }
+.edit-panel-label {
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #333;
+  margin-bottom: 8px;
+}
+.edit-rows { display: flex; flex-direction: column; gap: 5px; margin-bottom: 8px; }
+.edit-row  { display: flex; gap: 6px; align-items: center; }
+.edit-input {
+  flex: 1;
+  background: #181818;
+  border: 1px solid #252525;
+  border-radius: 5px;
+  color: #ddd;
+  font-size: 12px;
+  padding: 6px 8px;
+  outline: none;
+  font-family: inherit;
+  transition: border-color 0.15s;
+  min-width: 0;
+}
+.edit-input:focus { border-color: #383838; }
+.del-btn {
+  background: none;
+  border: none;
+  color: #383838;
+  cursor: pointer;
+  font-size: 16px;
+  padding: 2px 5px;
+  border-radius: 3px;
+  line-height: 1;
+  transition: color 0.12s;
+  flex-shrink: 0;
+}
+.del-btn:hover { color: #d43434; }
+.add-rule-btn {
+  width: 100%;
+  background: none;
+  border: 1px dashed #222;
+  border-radius: 5px;
+  color: #383838;
+  font-size: 11px;
+  padding: 6px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.15s;
+  margin-bottom: 8px;
+}
+.add-rule-btn:hover { border-color: #333; color: #555; }
+.save-btn {
+  width: 100%;
+  background: #111e15;
+  border: 1px solid #1a4a28;
+  border-radius: 5px;
+  color: #34d470;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 7px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.15s;
+}
+.save-btn.mid-save {
+  background: #1a1508;
+  border-color: #4a3a10;
+  color: #c8a84b;
+}
+.save-btn.sell-save {
+  background: #1e1010;
+  border-color: #4a1a1a;
+  color: #d43434;
+}
+.save-btn:hover { opacity: 0.85; }
+
+/* ── RULES LIST ── */
+.rules-list { display: flex; flex-direction: column; gap: 5px; }
+
+.rule-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #111;
+  border: 1px solid #1c1c1c;
+  border-radius: 7px;
+  padding: 9px 10px;
+  transition: border-color 0.15s;
+  user-select: none;
+}
+.rule-item:hover { border-color: #2a2a2a; }
+.rule-item.checked.buy  { border-color: #1a5a30; background: #0a1c10; }
+.rule-item.checked.sell { border-color: #5a1a1a; background: #1c0a0a; }
+.rule-item.checked.mid  { border-color: #4a3a10; background: #181208; }
+
+.rule-move {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex-shrink: 0;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.rule-item:hover .rule-move { opacity: 1; }
+.move-btn {
+  background: none;
+  border: none;
+  color: #444;
+  cursor: pointer;
+  font-size: 9px;
+  padding: 1px 3px;
+  border-radius: 2px;
+  line-height: 1;
+  transition: color 0.12s, background 0.12s;
+}
+.move-btn:hover { color: #ccc; background: #222; }
+.move-btn:disabled { opacity: 0.12; cursor: default; }
+.move-btn:disabled:hover { color: #444; background: none; }
+
+.checkbox {
+  width: 17px;
+  height: 17px;
+  border-radius: 4px;
+  border: 1.5px solid #2a2a2a;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.rule-item.checked.buy  .checkbox { background: #34d470; border-color: #34d470; }
+.rule-item.checked.sell .checkbox { background: #d43434; border-color: #d43434; }
+.rule-item.checked.mid  .checkbox { background: #c8a84b; border-color: #c8a84b; }
+
+.checkmark { opacity: 0; transition: opacity 0.12s; }
+.rule-item.checked .checkmark { opacity: 1; }
+
+.rule-text {
+  font-size: 12px;
+  color: #777;
+  flex: 1;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: color 0.15s;
+  min-width: 0;
+  word-break: break-word;
+}
+.rule-item.checked .rule-text { color: #ddd; }
+
+.empty-state {
+  text-align: center;
+  padding: 20px 8px;
+  color: #2a2a2a;
+  font-size: 11px;
+  line-height: 1.7;
+  border: 1px dashed #1e1e1e;
+  border-radius: 7px;
+}
+
+/* ── AUTOSAVE ── */
+.autosave-badge {
+  font-size: 9px;
+  color: #2a6a3a;
+  background: #0a1c10;
+  border: 1px solid #1a4228;
+  border-radius: 3px;
+  padding: 2px 6px;
+  opacity: 0;
+  transition: opacity 0.3s;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.autosave-badge.show { opacity: 1; }
+
+/* ── DIVIDER ── */
+.col-divider {
+  width: 1px;
+  background: #1a1a1a;
+  min-height: 200px;
+  align-self: stretch;
+  display: none; /* handled by grid gap */
+}
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <span class="logo">Signal Checker</span>
+  <div style="display:flex;align-items:center;gap:10px;">
+    <span class="autosave-badge" id="autosaveBadge">✓ saved</span>
+    <button class="backup-btn" onclick="backupData()">⬇ Backup</button>
+    <label class="restore-btn" for="restoreFileInput">⬆ Restore</label>
+    <input type="file" id="restoreFileInput" accept=".json" onchange="restoreData(event)">
+    <button class="reset-all-btn" onclick="resetAll()">↺ Reset checks</button>
+  </div>
+</div>
+
+<div class="grid">
+
+  <!-- ══ BUY COLUMN ══ -->
+  <div class="col" id="buyCol">
+    <div class="col-header">
+      <span class="col-title buy">▲ Buy</span>
+      <button class="edit-btn" id="buyEditBtn" onclick="toggleEdit('buy')">✎ Edit</button>
+    </div>
+
+    <div class="signal-box" id="buySignalBox">
+      <div class="signal-label">Signal</div>
+      <div class="signal-text" id="buySignalText">WAITING</div>
+    </div>
+
+    <div class="progress-wrap">
+      <div class="progress-meta">
+        <span id="buyProgressLabel">0 of 0</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill buy" id="buyProgressFill"></div></div>
+    </div>
+
+    <div class="edit-panel" id="buyEditPanel">
+      <div class="edit-panel-label">Edit buy rules</div>
+      <div class="edit-rows" id="buyEditRows"></div>
+      <button class="add-rule-btn" onclick="addRow('buy')">+ Add rule</button>
+      <button class="save-btn" onclick="saveRules('buy')">Save</button>
+    </div>
+
+    <div class="rules-list" id="buyRulesList"></div>
+  </div>
+
+  <!-- ══ PATIENCE / DISCIPLINE COLUMN ══ -->
+  <div class="col" id="midCol">
+    <div class="col-header">
+      <span class="col-title mid">◈ Discipline</span>
+      <button class="edit-btn" id="midEditBtn" onclick="toggleEdit('mid')">✎ Edit</button>
+    </div>
+
+    <div class="signal-box" id="midSignalBox">
+      <div class="signal-label">Mindset</div>
+      <div class="signal-text" id="midSignalText">WAITING</div>
+    </div>
+
+    <div class="progress-wrap">
+      <div class="progress-meta">
+        <span id="midProgressLabel">0 of 0</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill mid" id="midProgressFill"></div></div>
+    </div>
+
+    <div class="edit-panel" id="midEditPanel">
+      <div class="edit-panel-label">Edit discipline rules</div>
+      <div class="edit-rows" id="midEditRows"></div>
+      <button class="add-rule-btn" onclick="addRow('mid')">+ Add rule</button>
+      <button class="save-btn mid-save" onclick="saveRules('mid')">Save</button>
+    </div>
+
+    <div class="rules-list" id="midRulesList"></div>
+  </div>
+
+  <!-- ══ SELL COLUMN ══ -->
+  <div class="col" id="sellCol">
+    <div class="col-header">
+      <span class="col-title sell">▼ Sell</span>
+      <button class="edit-btn" id="sellEditBtn" onclick="toggleEdit('sell')">✎ Edit</button>
+    </div>
+
+    <div class="signal-box" id="sellSignalBox">
+      <div class="signal-label">Signal</div>
+      <div class="signal-text" id="sellSignalText">WAITING</div>
+    </div>
+
+    <div class="progress-wrap">
+      <div class="progress-meta">
+        <span id="sellProgressLabel">0 of 0</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill sell" id="sellProgressFill"></div></div>
+    </div>
+
+    <div class="edit-panel" id="sellEditPanel">
+      <div class="edit-panel-label">Edit sell rules</div>
+      <div class="edit-rows" id="sellEditRows"></div>
+      <button class="add-rule-btn" onclick="addRow('sell')">+ Add rule</button>
+      <button class="save-btn sell-save" onclick="saveRules('sell')">Save</button>
+    </div>
+
+    <div class="rules-list" id="sellRulesList"></div>
+  </div>
+
+</div>
+
+<script>
+const DEFAULT_BUY_RULES = [
+  'Price above 200 EMA',
+  'RSI above 50',
+  'MACD crossed above signal line',
+  'Volume above 20-period average',
+  'Higher high and higher low confirmed'
+];
+const DEFAULT_MID_RULES = [
+  'I have waited for confirmation',
+  'I am not revenge trading',
+  'Risk is within my 1% rule',
+  'I am not entering too fast',
+  'I have checked higher timeframe'
+];
+
+let state = {
+  buy:  { rules: [], checks: {} },
+  mid:  { rules: [], checks: {} },
+  sell: { rules: [], checks: {} },
+};
+let editOpen = { buy: false, mid: false, sell: false };
+let autosaveTimer = null;
+
+/* ── STORAGE ── */
+function loadState() {
+  const saved = localStorage.getItem('sc3_state');
+  if (saved) {
+    try {
+      const parsed = JSON.parse(saved);
+      state = parsed;
+      return;
+    } catch(e) {}
+  }
+  state.buy.rules  = [...DEFAULT_BUY_RULES];
+  state.mid.rules  = [...DEFAULT_MID_RULES];
+  state.sell.rules = DEFAULT_BUY_RULES.map(r => invertRule(r));
+}
+
+function saveState() {
+  localStorage.setItem('sc3_state', JSON.stringify(state));
+  flashSaved();
+}
+
+function flashSaved() {
+  const badge = document.getElementById('autosaveBadge');
+  badge.classList.add('show');
+  clearTimeout(autosaveTimer);
+  autosaveTimer = setTimeout(() => badge.classList.remove('show'), 1800);
+}
+
+/* ── INVERSION ── */
+function invertRule(rule) {
+  const pairs = [
+    ['crossed above', 'crossed below'],
+    ['higher high and higher low', 'lower high and lower low'],
+    ['above', 'below'],
+    ['over', 'under'],
+    ['overbought', 'oversold'],
+    ['bullish', 'bearish'],
+    ['uptrend', 'downtrend'],
+    ['up trend', 'down trend'],
+    ['upward', 'downward'],
+    ['uprising', 'downswing'],
+    ['rising', 'falling'],
+    ['increasing', 'decreasing'],
+    ['higher', 'lower'],
+    ['breakout', 'breakdown'],
+    ['support', 'resistance'],
+    ['long', 'short'],
+    ['buy', 'sell'],
+    ['green', 'red'],
+    ['positive', 'negative'],
+    ['strong', 'weak'],
+    ['strength', 'weakness'],
+    ['expanding', 'contracting'],
+    ['wide', 'narrow'],
+    ['high', 'low'],
+    ['top', 'bottom'],
+    ['peak', 'trough'],
+    ['advance', 'decline'],
+  ];
+  const protectedTokens = [];
+  let result = rule.replace(/\b(level\s*)?\d+(\.\d+)?(%?)\b/gi, match => {
+    const idx = protectedTokens.length;
+    protectedTokens.push(match);
+    return '\x03' + idx + '\x04';
+  });
+  let changed = false;
+  for (const [a, b] of pairs) {
+    const esc = s => s.replace(/\s+/g, '\\s+');
+    const hasA = new RegExp('\\b' + esc(a) + '\\b', 'gi').test(result);
+    const hasB = new RegExp('\\b' + esc(b) + '\\b', 'gi').test(result);
+    if (hasA || hasB) {
+      result = result
+        .replace(new RegExp('\\b' + esc(a) + '\\b', 'gi'), m => '\x00' + b + (m[0] === m[0].toUpperCase() ? '\x01' : '\x02'))
+        .replace(new RegExp('\\b' + esc(b) + '\\b', 'gi'), m => '\x00' + a + (m[0] === m[0].toUpperCase() ? '\x01' : '\x02'));
+      changed = true;
+    }
+  }
+  result = result.replace(/\x00(.*?)\x01/g, (_, w) => w.charAt(0).toUpperCase() + w.slice(1));
+  result = result.replace(/\x00(.*?)\x02/g, (_, w) => w);
+  result = result.replace(/\x03(\d+)\x04/g, (_, i) => protectedTokens[parseInt(i)]);
+  if (!changed) result = rule + ' (inverted)';
+  return result;
+}
+
+/* ── RENDER ── */
+function renderAll() {
+  renderCol('buy');
+  renderCol('mid');
+  renderCol('sell');
+}
+
+function renderCol(col) {
+  const { rules, checks } = state[col];
+  const list = document.getElementById(col + 'RulesList');
+
+  if (rules.length === 0) {
+    list.innerHTML = '<div class="empty-state">No rules yet.<br>Click ✎ Edit to add some.</div>';
+    updateProgress(col, 0, 0);
+    updateSignal(col, 0, 0);
+    return;
+  }
+
+  list.innerHTML = rules.map((rule, i) => {
+    const checked = !!checks[String(i)];
+    return `<div class="rule-item ${checked ? 'checked ' + col : ''}">
+      <div class="rule-move">
+        <button class="move-btn" onclick="moveRule('${col}',${i},-1)" ${i===0?'disabled':''}>▲</button>
+        <button class="move-btn" onclick="moveRule('${col}',${i},1)" ${i===rules.length-1?'disabled':''}>▼</button>
+      </div>
+      <div class="checkbox" onclick="toggleCheck('${col}',${i})">
+        <svg class="checkmark" width="10" height="10" viewBox="0 0 12 12" fill="none">
+          <path d="M2 6l3 3 5-5" stroke="#0a0a0a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <span class="rule-text" onclick="toggleCheck('${col}',${i})">${escapeHtml(rule)}</span>
+    </div>`;
+  }).join('');
+
+  const total = rules.length;
+  const met   = rules.filter((_, i) => !!checks[String(i)]).length;
+  updateProgress(col, met, total);
+  updateSignal(col, met, total);
+}
+
+function updateProgress(col, met, total) {
+  const pct = total > 0 ? (met / total) * 100 : 0;
+  document.getElementById(col + 'ProgressFill').style.width = pct + '%';
+  document.getElementById(col + 'ProgressLabel').textContent = met + ' of ' + total;
+}
+
+function updateSignal(col, met, total) {
+  const box  = document.getElementById(col + 'SignalBox');
+  const text = document.getElementById(col + 'SignalText');
+  const ready = total > 0 && met === total;
+  if (ready) {
+    if (col === 'buy')  { box.className = 'signal-box signal-buy';  text.textContent = '▲ BUY'; }
+    if (col === 'sell') { box.className = 'signal-box signal-sell'; text.textContent = '▼ SELL'; }
+    if (col === 'mid')  { box.className = 'signal-box signal-mid';  text.textContent = '✓ READY'; }
+  } else {
+    box.className = 'signal-box';
+    text.textContent = 'WAITING';
+  }
+}
+
+/* ── INTERACTIONS ── */
+function toggleCheck(col, i) {
+  const checks = state[col].checks;
+  const key = String(i);
+  const wasChecked = !!checks[key];
+  checks[key] = !wasChecked;
+
+  // Ticking buy unticks the matching sell row, and vice versa
+  if (!wasChecked) {
+    if (col === 'buy')  { delete state.sell.checks[key]; renderCol('sell'); }
+    if (col === 'sell') { delete state.buy.checks[key];  renderCol('buy');  }
+  }
+
+  saveState();
+  renderCol(col);
+}
+
+function moveRule(col, i, dir) {
+  const j = i + dir;
+  const { rules, checks } = state[col];
+  if (j < 0 || j >= rules.length) return;
+
+  // If it's buy or sell, mirror the move on the paired column
+  if (col === 'buy' || col === 'sell') {
+    const pair = col === 'buy' ? 'sell' : 'buy';
+    swapIndex(state[pair].rules, state[pair].checks, i, j);
+  }
+
+  swapIndex(rules, checks, i, j);
+  saveState();
+  renderAll();
+  if (editOpen[col]) renderEditPanel(col);
+}
+
+function swapIndex(rules, checks, i, j) {
+  [rules[i], rules[j]] = [rules[j], rules[i]];
+  const a = !!checks[String(i)];
+  const b = !!checks[String(j)];
+  if (b) checks[String(i)] = true; else delete checks[String(i)];
+  if (a) checks[String(j)] = true; else delete checks[String(j)];
+}
+
+function resetAll() {
+  state.buy.checks  = {};
+  state.mid.checks  = {};
+  state.sell.checks = {};
+  saveState();
+  renderAll();
+}
+
+/* ── EDIT PANEL ── */
+function toggleEdit(col) {
+  editOpen[col] = !editOpen[col];
+  const panel = document.getElementById(col + 'EditPanel');
+  const btn   = document.getElementById(col + 'EditBtn');
+  if (editOpen[col]) {
+    panel.classList.add('open');
+    btn.textContent = '✕ Close';
+    renderEditPanel(col);
+  } else {
+    panel.classList.remove('open');
+    btn.textContent = '✎ Edit';
+  }
+}
+
+function renderEditPanel(col) {
+  const rules = state[col].rules;
+  const container = document.getElementById(col + 'EditRows');
+  container.innerHTML = rules.map((r, i) => `
+    <div class="edit-row">
+      <input class="edit-input" type="text" value="${escapeHtml(r)}"
+             oninput="onInput('${col}',${i},this.value)"
+             placeholder="Enter rule...">
+      <button class="del-btn" onclick="deleteRule('${col}',${i})">×</button>
+    </div>
+  `).join('');
+}
+
+function onInput(col, i, val) {
+  state[col].rules[i] = val;
+}
+
+function addRow(col) {
+  state[col].rules.push('');
+  if (col === 'buy')  state.sell.rules.push('');
+  if (col === 'sell') state.buy.rules.push('');
+  renderEditPanel(col);
+}
+
+function deleteRule(col, i) {
+  state[col].rules.splice(i, 1);
+  if (col === 'buy')  state.sell.rules.splice(i, 1);
+  if (col === 'sell') state.buy.rules.splice(i, 1);
+
+  // Reindex checks
+  ['buy','mid','sell'].forEach(c => {
+    if (c !== col && c !== (col === 'buy' ? 'sell' : col === 'sell' ? 'buy' : '')) return;
+    const newChecks = {};
+    state[c].rules.forEach((_, idx) => {
+      const oldKey = idx >= i ? String(idx + 1) : String(idx);
+      if (state[c].checks[oldKey]) newChecks[String(idx)] = true;
+    });
+    state[c].checks = newChecks;
+  });
+
+  renderEditPanel(col);
+  renderAll();
+}
+
+function saveRules(col) {
+  const inputs = document.querySelectorAll('#' + col + 'EditRows .edit-input');
+  inputs.forEach((inp, i) => {
+    state[col].rules[i] = inp.value;
+    // Auto-generate inverse for paired column if it's empty or was auto-generated
+    if (col === 'buy') {
+      if (!state.sell.rules[i] || state.sell.rules[i] === '') {
+        state.sell.rules[i] = invertRule(inp.value);
+      }
+    }
+    if (col === 'sell') {
+      if (!state.buy.rules[i] || state.buy.rules[i] === '') {
+        state.buy.rules[i] = invertRule(inp.value);
+      }
+    }
+  });
+  saveState();
+  renderAll();
+  toggleEdit(col);
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+/* ── BACKUP / RESTORE ── */
+function backupData() {
+  const data = {
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    state: state
+  };
+  const json = JSON.stringify(data, null, 2);
+  const blob = new Blob([json], { type: 'application/json' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  const date = new Date().toISOString().slice(0,10);
+  a.href     = url;
+  a.download = 'signal-checker-backup-' + date + '.json';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function restoreData(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (!data.state || !data.state.buy || !data.state.sell || !data.state.mid) {
+        alert('Invalid backup file. Please use a file exported from Signal Checker.');
+        return;
+      }
+      state = data.state;
+      saveState();
+      renderAll();
+      flashSaved();
+      alert('Restored successfully! Your rules and checks are back.');
+    } catch(err) {
+      alert('Could not read the file. Make sure it is a valid Signal Checker backup.');
+    }
+    // reset input so same file can be re-uploaded if needed
+    event.target.value = '';
+  };
+  reader.readAsText(file);
+}
+
+/* ── INIT ── */
+loadState();
+renderAll();
+</script>
+</body>
+</html>
